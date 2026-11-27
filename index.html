@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<!--
+=== NASTAVENÍ (jednorázově, zdarma) ===
+Aby se odkliknutí sdílelo mezi všemi, potřebuje web malou online databázi. Čisté HTML to samo neumí.
+1) console.firebase.google.com → Add project (plán Spark = zdarma)
+2) Build → Authentication → Sign-in method → zapni "Email/Password"
+   Authentication → Settings → Authorized domains → přidej školní doménu
+3) Build → Firestore Database → Create database → záložka Rules → vlož toto a dej Publish:
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function admin() { return request.auth != null && request.auth.token.email == 'admin@gavlis-bingo.app'; }
+    function user()  { return request.auth != null; }
+    match /words/{id}    { allow read: if user(); allow write: if admin(); }
+    match /stickers/{id} { allow read: if user(); allow write: if admin(); }
+    match /avatars/{id}  { allow read: if user(); allow write: if admin(); }
+    match /marks/{id}    { allow read, create: if user(); allow update, delete: if admin(); }
+    match /users/{uid}   { allow read: if user(); allow create, update: if request.auth.uid == uid; }
+  }
+}
+
+4) Project settings → Your apps → ikona </> (Web) → zkopíruj firebaseConfig a vlož níže
+5) Nahraj tenhle index.html na školní doménu, otevři ho a REGISTRUJ SE JMÉNEM "admin" jako první (to je účet admina)
+-->
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2b6b">
+<title>Gavlis Bingo</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3f8fc;--grid:#cfe0ee;--ink:#1d2b6b;--red:#e5484d;--hl:#ffe45e;--mint:#3ddc97}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font:500 16px Nunito,system-ui,sans-serif;color:var(--ink);
+background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px,var(--paper);
+padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2{font-family:Caveat,cursive;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:800}
+.btn.red{background:var(--red)}
+input[type=text],input[type=password]{width:100%;padding:12px 14px;border:2.5px solid var(--ink);border-radius:12px;background:#fff}
+/* přihlášení */
+#auth{max-width:380px;margin:0 auto;padding:44px 20px}
+#auth h1{font-size:68px;line-height:.9;transform:rotate(-3deg);margin-bottom:6px}
+#auth h1 span{background:linear-gradient(transparent 55%,var(--hl) 55% 90%,transparent 90%)}
+.tabs{display:flex;margin:22px 0 14px;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.tabs button{flex:1;border:0;padding:10px;background:#fff;font-weight:800}
+.tabs .on{background:var(--ink);color:#fff}
+#auth form{display:grid;gap:12px}
+#auth label.k{display:flex;gap:8px;align-items:center;font-weight:700}
+#err{color:var(--red);font-weight:800;min-height:1.2em}
+/* hlavička */
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;position:sticky;top:0;background:var(--paper);border-bottom:2.5px solid var(--ink);z-index:5}
+header h1{font-size:34px;flex:1;line-height:1}
+.cnt{font-weight:800;font-size:14px;background:var(--hl);padding:3px 9px;border-radius:99px;border:2px solid var(--ink)}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2.5px solid var(--ink);background:var(--mint);display:inline-grid;place-items:center;font-weight:800;flex:none}
+.av.mini{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-width:2px;font-size:11px;z-index:2}
+.ib{border:0;background:none;padding:0;font-size:24px}
+/* bingo */
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;padding:16px 14px 40px;max-width:640px;margin:0 auto}
+.cell{position:relative;aspect-ratio:1;border:2.5px solid var(--ink);border-radius:14px;background:#fff;box-shadow:3px 4px 0 var(--ink);padding:6px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:clamp(11px,3.4vw,16px);line-height:1.15;overflow:hidden;hyphens:auto;overflow-wrap:anywhere;transition:transform .12s,box-shadow .12s}
+.cell:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.cell.on{background:var(--hl)}
+.cell.on>span{opacity:.3}
+.stk{position:absolute;inset:8%;display:grid;place-items:center;font-style:normal;transform:rotate(var(--r));animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.stk img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(29,43,107,.35))}
+.stk b{font-size:min(14vw,64px)}
+@keyframes pop{from{transform:scale(.2) rotate(calc(var(--r) - 40deg));opacity:0}}
+.empty{grid-column:1/-1;text-align:center;padding:40px 10px;font-weight:700}
+/* spodní panel */
+#wrap{position:fixed;inset:0;background:rgba(29,43,107,.55);z-index:10;display:flex;align-items:flex-end}
+#sheet{background:var(--paper);width:100%;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;border-top:3px solid var(--ink);padding:18px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;position:relative}
+#sheet h2{font-size:38px}
+#sheet h3{margin:20px 0 8px;font-size:17px}
+.x{position:absolute;right:12px;top:10px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.p{border:0;background:none;padding:0;border-radius:50%}
+.p .av,.p img{width:56px;height:56px}
+.p.sel .av{box-shadow:0 0 0 4px var(--hl),0 0 0 7px var(--ink)}
+.th{position:relative;display:inline-block}
+.th img{width:64px;height:64px;object-fit:contain;background:#fff;border:2px solid var(--ink);border-radius:10px}
+.th button{position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);background:var(--red);color:#fff;padding:0;font-weight:800;line-height:1}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.row .btn{padding:8px 14px}
+.file{display:inline-block;border:2.5px dashed var(--ink);border-radius:12px;padding:10px 14px;font-weight:800;margin-top:8px}
+.file input{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:20;max-width:90vw}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="auth" hidden>
+  <h1><span>Gavlis</span><br>Bingo</h1>
+  <div class="tabs"><button id="t-in" class="on" type="button">Přihlásit se</button><button id="t-up" type="button">Vytvořit účet</button></div>
+  <form id="f" autocomplete="on">
+    <input type="text" id="u" placeholder="Jméno" autocapitalize="none" autocomplete="username" required>
+    <input type="password" id="p" placeholder="Heslo (aspoň 6 znaků)" autocomplete="current-password" required>
+    <label class="k"><input type="checkbox" id="keep" checked> Zůstat přihlášený</label>
+    <div id="err"></div>
+    <button class="btn" id="go">Přihlásit se</button>
+  </form>
+</main>
+
+<div id="main" hidden>
+  <header>
+    <button class="ib" id="me" aria-label="Profil"></button>
+    <h1>Gavlis Bingo</h1>
+    <span class="cnt" id="cnt"></span>
+    <button class="ib" id="adm" aria-label="Správa" hidden>⚙️</button>
+  </header>
+  <div id="grid"></div>
+</div>
+
+<div id="wrap" hidden><div id="sheet"></div></div>
+<div id="toast" hidden></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,setPersistence,browserLocalPersistence,browserSessionPersistence} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,updateDoc,deleteDoc,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ====== SEM VLOŽ SVŮJ firebaseConfig ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "gavlis-bingo-xxxx.firebaseapp.com",
+  projectId: "gavlis-bingo-xxxx",
+  appId: "1:123456789:web:abcdef"
+};
+/* ========================================== */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DOM = '@gavlis-bingo.app', ADMIN = 'admin';
+const EMO = ['🎉','⭐','🔥','💥','🦄','✅','🍕','😎'];   // záložní samolepky, dokud admin nenahraje vlastní
+const ERR = {'auth/invalid-credential':'Špatné jméno nebo heslo.','auth/email-already-in-use':'Tohle jméno je už obsazené.','auth/weak-password':'Heslo musí mít aspoň 6 znaků.','auth/network-request-failed':'Chybí připojení k internetu.','auth/too-many-requests':'Moc pokusů, zkus to za chvíli.'};
+
+let me = null, isAdmin = false, sheet = null, mode = 'in', unsubs = [];
+let words = [], stickers = {}, avatars = {}, users = {}, marks = {};
+
+if (firebaseConfig.apiKey.startsWith('VLOZ')) {
+  $('#auth').hidden = false;
+  $('#err').textContent = 'Chybí firebaseConfig – viz návod na začátku souboru index.html.';
+  throw new Error('firebaseConfig není vyplněný');
+}
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2800); }
+const hash = s => Math.abs([...s].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7));
+const av = (uid, cls = '') => { const u = users[uid] || {}, i = avatars[u.avatar];
+  return i ? `<img class="av ${cls}" src="${i}" alt="">` : `<span class="av ${cls}">${esc((u.name || '?')[0].toUpperCase())}</span>`; };
+const stk = id => stickers[id] ? `<img src="${stickers[id]}" alt="">` : `<b>${esc(id.startsWith('e:') ? id.slice(2) : '⭐')}</b>`;
+
+/* ---------- přihlášení ---------- */
+function setMode(m) {
+  mode = m; $('#t-in').classList.toggle('on', m === 'in'); $('#t-up').classList.toggle('on', m === 'up');
+  $('#go').textContent = m === 'in' ? 'Přihlásit se' : 'Vytvořit účet';
+  $('#p').autocomplete = m === 'in' ? 'current-password' : 'new-password'; $('#err').textContent = '';
+}
+$('#t-in').onclick = () => setMode('in'); $('#t-up').onclick = () => setMode('up');
+$('#f').onsubmit = async e => {
+  e.preventDefault();
+  const u = $('#u').value.trim().toLowerCase(), p = $('#p').value, err = $('#err');
+  if (!/^[a-z0-9._-]{3,20}$/.test(u)) { err.textContent = 'Jméno: 3–20 znaků, malá písmena bez diakritiky, čísla, tečka, pomlčka.'; return; }
+  err.textContent = '';
+  try {
+    await setPersistence(auth, $('#keep').checked ? browserLocalPersistence : browserSessionPersistence);
+    if (mode === 'up') { const c = await createUserWithEmailAndPassword(auth, u + DOM, p); await setDoc(doc(db, 'users', c.user.uid), {name: u, avatar: ''}); }
+    else await signInWithEmailAndPassword(auth, u + DOM, p);
+  } catch (x) { err.textContent = ERR[x.code] || 'Chyba: ' + x.code; }
+};
+
+onAuthStateChanged(auth, user => {
+  unsubs.forEach(f => f()); unsubs = []; me = user; sheet = null;
+  $('#auth').hidden = !!user; $('#main').hidden = !user;
+  if (!user) { drawSheet(); return; }
+  isAdmin = user.email === ADMIN + DOM; $('#adm').hidden = !isAdmin;
+  const sub = (n, fn, full) => unsubs.push(onSnapshot(collection(db, n), s => { fn(s); render(full); }, () => toast('Nemám oprávnění – zkontroluj pravidla Firestore.')));
+  sub('words', s => words = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => a.order - b.order), 1);
+  sub('stickers', s => { stickers = {}; s.forEach(d => stickers[d.id] = d.data().img); }, 1);
+  sub('avatars', s => { avatars = {}; s.forEach(d => avatars[d.id] = d.data().img); }, 1);
+  sub('users', s => { users = {}; s.forEach(d => users[d.id] = d.data()); }, 1);
+  sub('marks', s => { marks = {}; s.forEach(d => marks[d.id] = d.data()); }, 0);
+});
+
+/* ---------- vykreslení ---------- */
+function render(withSheet) {
+  if (!me) return;
+  $('#me').innerHTML = av(me.uid);
+  $('#cnt').textContent = words.filter(w => marks[w.id]).length + '/' + words.length;
+  $('#grid').innerHTML = words.length ? words.map(w => { const m = marks[w.id];
+    return `<button class="cell${m ? ' on' : ''}" data-id="${w.id}" style="--r:${hash(w.id) % 17 - 8}deg"><span>${esc(w.text)}</span>${m ? `<i class="stk">${stk(m.s)}</i>${av(m.by, 'mini')}` : ''}</button>`; }).join('')
+    : `<p class="empty">Zatím tu nejsou žádná slova.${isAdmin ? ' Přidej je přes ⚙️.' : ''}</p>`;
+  if (withSheet && !document.activeElement.matches('#sheet input[type=text]')) drawSheet();
+}
+
+$('#grid').onclick = async e => {
+  const b = e.target.closest('.cell'); if (!b) return;
+  const id = b.dataset.id;
+  try {
+    if (marks[id]) { if (isAdmin) await deleteDoc(doc(db, 'marks', id)); }
+    else { const pool = Object.keys(stickers).length ? Object.keys(stickers) : EMO.map(x => 'e:' + x);
+      await setDoc(doc(db, 'marks', id), {s: pool[Math.random() * pool.length | 0], by: me.uid, at: Date.now()}); }
+  } catch (x) { toast('Nepovedlo se odkliknout.'); }
+};
+
+/* ---------- panely ---------- */
+const thumbs = (col, obj) => Object.keys(obj).map(id => `<span class="th"><img src="${obj[id]}" alt=""><button data-del="${col}/${id}" aria-label="Smazat">×</button></span>`).join('');
+function drawSheet() {
+  $('#wrap').hidden = !sheet; const el = $('#sheet'); if (!sheet) return;
+  const x = '<button class="ib x" data-close="1" aria-label="Zavřít">✕</button>';
+  if (sheet === 'me') {
+    const cur = (users[me.uid] || {}).avatar || '';
+    el.innerHTML = `${x}<h2>${esc((users[me.uid] || {}).name || '')}</h2><h3>Vyber si profilovku</h3><div class="pick">
+      <button class="p ${cur ? '' : 'sel'}" data-av="">${av(me.uid).replace(/<img[^>]*>/, `<span class="av">${esc(((users[me.uid] || {}).name || '?')[0].toUpperCase())}</span>`)}</button>
+      ${Object.keys(avatars).map(id => `<button class="p ${cur === id ? 'sel' : ''}" data-av="${id}"><img class="av" src="${avatars[id]}" alt=""></button>`).join('')}</div>
+      <p style="margin-top:24px"><button class="btn red" id="out">Odhlásit se</button></p>`;
+  } else {
+    el.innerHTML = `${x}<h2>Správa</h2><h3>Slova (změna se uloží po opuštění pole)</h3>
+      ${words.map(w => `<div class="row"><input type="text" value="${esc(w.text)}" data-w="${w.id}"><button class="btn red" data-delw="${w.id}" aria-label="Smazat">🗑</button></div>`).join('')}
+      <div class="row"><input type="text" id="nw" placeholder="Nové slovo"><button class="btn" id="addw">Přidat</button></div>
+      <h3>Samolepky (vybírají se náhodně)</h3><div class="pick">${thumbs('stickers', stickers)}</div>
+      <label class="file">＋ Nahrát samolepky<input type="file" accept="image/*" multiple data-up="stickers"></label>
+      <h3>Profilovky k výběru</h3><div class="pick">${thumbs('avatars', avatars)}</div>
+      <label class="file">＋ Nahrát profilovky<input type="file" accept="image/*" multiple data-up="avatars"></label>
+      <h3>Karta</h3><button class="btn red" id="reset">Smazat všechna odkliknutí</button>`;
+  }
+}
+$('#me').onclick = () => { sheet = 'me'; drawSheet(); };
+$('#adm').onclick = () => { sheet = 'admin'; drawSheet(); };
+$('#wrap').onclick = async e => {
+  if (e.target.id === 'wrap' || e.target.closest('[data-close]')) { sheet = null; drawSheet(); return; }
+  const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  try {
+    if (d.av !== undefined) await updateDoc(doc(db, 'users', me.uid), {avatar: d.av});
+    else if (d.delw) { await deleteDoc(doc(db, 'words', d.delw)); deleteDoc(doc(db, 'marks', d.delw)); }
+    else if (d.del) { const [c, id] = d.del.split('/'); await deleteDoc(doc(db, c, id)); }
+    else if (t.id === 'addw') { const v = $('#nw').value.trim(); if (v) await addDoc(collection(db, 'words'), {text: v, order: Date.now()}); }
+    else if (t.id === 'reset') { if (confirm('Opravdu smazat všechna odkliknutí?')) { const s = await getDocs(collection(db, 'marks')), b = writeBatch(db); s.forEach(m => b.delete(m.ref)); await b.commit(); } }
+    else if (t.id === 'out') { await signOut(auth); }
+  } catch (x) { toast('Nepovedlo se: ' + (x.code || x.message)); }
+};
+$('#sheet').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nw') $('#addw').click(); });
+$('#wrap').addEventListener('change', async e => {
+  const i = e.target;
+  try {
+    if (i.dataset.w) { const v = i.value.trim(); if (v) await updateDoc(doc(db, 'words', i.dataset.w), {text: v}); }
+    else if (i.dataset.up) { for (const f of i.files) await addDoc(collection(db, i.dataset.up), {img: await shrink(f, i.dataset.up === 'stickers' ? 256 : 160)}); i.value = ''; }
+  } catch (x) { toast('Nepovedlo se uložit obrázek.'); }
+});
+
+/* zmenší obrázek, aby se vešel do databáze (bez nutnosti ukládat soubory na server) */
+const shrink = (file, px) => new Promise((ok, no) => {
+  const i = new Image(); i.onerror = no;
+  i.onload = () => { const k = Math.min(1, px / Math.max(i.width, i.height)), c = document.createElement('canvas');
+    c.width = i.width * k | 0; c.height = i.height * k | 0; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    const u = c.toDataURL('image/webp', .9); u.length > 800000 ? no() : ok(u); };
+  i.src = URL.createObjectURL(file);
+});
+</script>
+</body>
+</html>
