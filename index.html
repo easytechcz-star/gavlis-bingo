@@ -1,37 +1,13 @@
 <!DOCTYPE html>
-<!--
-=== NASTAVENÍ (jednorázově, zdarma) ===
-Aby se odkliknutí sdílelo mezi všemi, potřebuje web malou online databázi. Čisté HTML to samo neumí.
-1) console.firebase.google.com → Add project (plán Spark = zdarma)
-2) Build → Authentication → Sign-in method → zapni "Email/Password"
-   Authentication → Settings → Authorized domains → přidej školní doménu
-3) Build → Firestore Database → Create database → záložka Rules → vlož toto a dej Publish:
-
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    function admin() { return request.auth != null && request.auth.token.email == 'admin@gavlis-bingo.app'; }
-    function user()  { return request.auth != null; }
-    match /words/{id}    { allow read: if user(); allow write: if admin(); }
-    match /stickers/{id} { allow read: if user(); allow write: if admin(); }
-    match /avatars/{id}  { allow read: if user(); allow write: if admin(); }
-    match /marks/{id}    { allow read, create: if user(); allow update, delete: if admin(); }
-    match /users/{uid}   { allow read: if user(); allow create, update: if request.auth.uid == uid; }
-  }
-}
-
-4) Project settings → Your apps → ikona </> (Web) → zkopíruj firebaseConfig a vlož níže
-5) Nahraj tenhle index.html na školní doménu, otevři ho a REGISTRUJ SE JMÉNEM "admin" jako první (to je účet admina)
--->
 <html lang="cs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d2b6b">
 <title>Gavlis Bingo</title>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#f3f8fc;--grid:#cfe0ee;--ink:#1d2b6b;--red:#e5484d;--hl:#ffe45e;--mint:#3ddc97}
+:root{color-scheme:light;--paper:#f3f8fc;--grid:#cfe0ee;--ink:#1d2b6b;--line:#1d2b6b;--card:#fff;--btn:#1d2b6b;--mark:#ffe45e;--red:#e5484d;--mint:#3ddc97;--ov:rgba(29,43,107,.55)}
+[data-theme=dark]{color-scheme:dark;--paper:#12152b;--grid:#1f2547;--ink:#e9ecff;--line:#7f8bf0;--card:#1c2245;--btn:#5568f0;--mark:#4d4318;--red:#f0595e;--ov:rgba(0,0,0,.65)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;font:500 16px Nunito,system-ui,sans-serif;color:var(--ink);
@@ -40,55 +16,60 @@ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 h1,h2{font-family:Caveat,cursive;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
-.btn{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:800}
+.btn{background:var(--btn);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:800}
 .btn.red{background:var(--red)}
-input[type=text],input[type=password]{width:100%;padding:12px 14px;border:2.5px solid var(--ink);border-radius:12px;background:#fff}
+input[type=text],input[type=password]{width:100%;padding:12px 14px;border:2.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 /* přihlášení */
 #auth{max-width:380px;margin:0 auto;padding:44px 20px}
 #auth h1{font-size:68px;line-height:.9;transform:rotate(-3deg);margin-bottom:6px}
-#auth h1 span{background:linear-gradient(transparent 55%,var(--hl) 55% 90%,transparent 90%)}
-.tabs{display:flex;margin:22px 0 14px;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden}
-.tabs button{flex:1;border:0;padding:10px;background:#fff;font-weight:800}
-.tabs .on{background:var(--ink);color:#fff}
+#auth h1 span{background:linear-gradient(transparent 55%,#ffe45e 55% 90%,transparent 90%);color:#1d2b6b}
+.tabs{display:flex;margin:22px 0 14px;border:2.5px solid var(--line);border-radius:12px;overflow:hidden}
+.tabs button{flex:1;border:0;padding:10px;background:var(--card);font-weight:800}
+.tabs .on{background:var(--btn);color:#fff}
 #auth form{display:grid;gap:12px}
 #auth label.k{display:flex;gap:8px;align-items:center;font-weight:700}
 #err{color:var(--red);font-weight:800;min-height:1.2em}
 /* hlavička */
-header{display:flex;align-items:center;gap:10px;padding:12px 14px;position:sticky;top:0;background:var(--paper);border-bottom:2.5px solid var(--ink);z-index:5}
-header h1{font-size:34px;flex:1;line-height:1}
-.cnt{font-weight:800;font-size:14px;background:var(--hl);padding:3px 9px;border-radius:99px;border:2px solid var(--ink)}
-.av{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2.5px solid var(--ink);background:var(--mint);display:inline-grid;place-items:center;font-weight:800;flex:none}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px;position:sticky;top:0;background:var(--paper);border-bottom:2.5px solid var(--line);z-index:5}
+header h1{font-size:32px;flex:1;line-height:1;white-space:nowrap}
+.cnt{font-weight:800;font-size:14px;background:#ffe45e;color:#1d2b6b;padding:3px 9px;border-radius:99px;border:2px solid var(--line)}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2.5px solid var(--line);background:var(--mint);color:#1d2b6b;display:inline-grid;place-items:center;font-weight:800;flex:none}
 .av.mini{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-width:2px;font-size:11px;z-index:2}
 .ib{border:0;background:none;padding:0;font-size:24px}
 /* bingo */
-#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;padding:16px 14px 40px;max-width:640px;margin:0 auto}
-.cell{position:relative;aspect-ratio:1;border:2.5px solid var(--ink);border-radius:14px;background:#fff;box-shadow:3px 4px 0 var(--ink);padding:6px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:clamp(11px,3.4vw,16px);line-height:1.15;overflow:hidden;hyphens:auto;overflow-wrap:anywhere;transition:transform .12s,box-shadow .12s}
-.cell:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
-.cell.on{background:var(--hl)}
-.cell.on>span{opacity:.3}
-.stk{position:absolute;inset:8%;display:grid;place-items:center;font-style:normal;transform:rotate(var(--r));animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
-.stk img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(29,43,107,.35))}
-.stk b{font-size:min(14vw,64px)}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;padding:16px 14px;max-width:640px;margin:0 auto}
+.cell{position:relative;aspect-ratio:1;border:2.5px solid var(--line);border-radius:14px;background:var(--card);box-shadow:3px 4px 0 var(--line);padding:6px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:clamp(11px,3.4vw,16px);line-height:1.15;overflow:hidden;overflow-wrap:anywhere;transition:transform .12s,box-shadow .12s}
+.cell:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--line)}
+.cell.on{background:var(--mark)}
+.cell.on .w{position:absolute;left:7px;top:6px;right:36px;max-height:3.5em;overflow:hidden;font-size:10px;line-height:1.1;text-align:left;z-index:3;text-shadow:0 0 3px var(--mark),0 0 3px var(--mark),0 0 6px var(--mark)}
+.n{position:absolute;right:5px;top:5px;font:800 11px Nunito,sans-serif;font-style:normal;background:var(--line);color:var(--paper);border-radius:99px;padding:1px 6px;z-index:3}
+.cell:not(.on) .n{opacity:.35}
+.stk{position:absolute;inset:30% 6% 6%;display:grid;place-items:center;font-style:normal;transform:rotate(var(--r));animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.stk img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(0,0,0,.3))}
+.stk b{font-size:min(11vw,52px)}
 @keyframes pop{from{transform:scale(.2) rotate(calc(var(--r) - 40deg));opacity:0}}
 .empty{grid-column:1/-1;text-align:center;padding:40px 10px;font-weight:700}
-/* spodní panel */
-#wrap{position:fixed;inset:0;background:rgba(29,43,107,.55);z-index:10;display:flex;align-items:flex-end}
-#sheet{background:var(--paper);width:100%;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;border-top:3px solid var(--ink);padding:18px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;position:relative}
+#addf{display:flex;gap:8px;max-width:640px;margin:0 auto;padding:4px 14px 40px}
+#addf .btn{flex:none}
+/* panel */
+#wrap{position:fixed;inset:0;background:var(--ov);z-index:10;display:flex;align-items:flex-end}
+#sheet{background:var(--paper);width:100%;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;border-top:3px solid var(--line);padding:18px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.bar{position:sticky;top:0;margin:-18px -16px 10px;padding:12px 16px;background:var(--paper);z-index:2;border-bottom:2px solid var(--line)}
 #sheet h2{font-size:38px}
 #sheet h3{margin:20px 0 8px;font-size:17px}
-.x{position:absolute;right:12px;top:10px}
 .pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .p{border:0;background:none;padding:0;border-radius:50%}
 .p .av,.p img{width:56px;height:56px}
-.p.sel .av{box-shadow:0 0 0 4px var(--hl),0 0 0 7px var(--ink)}
+.p.sel .av{box-shadow:0 0 0 4px var(--mark),0 0 0 7px var(--line)}
 .th{position:relative;display:inline-block}
-.th img{width:64px;height:64px;object-fit:contain;background:#fff;border:2px solid var(--ink);border-radius:10px}
-.th button{position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);background:var(--red);color:#fff;padding:0;font-weight:800;line-height:1}
+.th img{width:64px;height:64px;object-fit:contain;background:var(--card);border:2px solid var(--line);border-radius:10px}
+.th button{position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--red);color:#fff;padding:0;font-weight:800;line-height:1}
 .row{display:flex;gap:8px;margin-bottom:8px}
 .row .btn{padding:8px 14px}
-.file{display:inline-block;border:2.5px dashed var(--ink);border-radius:12px;padding:10px 14px;font-weight:800;margin-top:8px}
+.file{display:inline-block;border:2.5px dashed var(--line);border-radius:12px;padding:10px 14px;font-weight:800;margin-top:8px}
 .file input{display:none}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:20;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--btn);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:20;max-width:90vw}
+[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -111,9 +92,11 @@ header h1{font-size:34px;flex:1;line-height:1}
     <button class="ib" id="me" aria-label="Profil"></button>
     <h1>Gavlis Bingo</h1>
     <span class="cnt" id="cnt"></span>
+    <button class="ib" id="th" aria-label="Tmavý režim"></button>
     <button class="ib" id="adm" aria-label="Správa" hidden>⚙️</button>
   </header>
   <div id="grid"></div>
+  <form id="addf"><input type="text" id="nw" maxlength="40" placeholder="Přidat nové slovo…" autocomplete="off"><button class="btn">Přidat</button></form>
 </div>
 
 <div id="wrap" hidden><div id="sheet"></div></div>
@@ -122,9 +105,8 @@ header h1{font-size:34px;flex:1;line-height:1}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,setPersistence,browserLocalPersistence,browserSessionPersistence} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,updateDoc,deleteDoc,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,updateDoc,deleteDoc,getDocs,writeBatch,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-/* ====== SEM VLOŽ SVŮJ firebaseConfig ====== */
 const firebaseConfig = {
   apiKey: "AIzaSyBjdX72ObrbY_rNNE6BzvU6KtQ96jxSWYs",
   authDomain: "gavlis-bingo.firebaseapp.com",
@@ -134,27 +116,34 @@ const firebaseConfig = {
   appId: "1:208061642568:web:724ece649c9026aff6a57d",
   measurementId: "G-80CD6G32VL"
 };
-/* ========================================== */
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const key = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const DOM = '@gavlis-bingo.app', ADMIN = 'admin';
 const EMO = ['🎉','⭐','🔥','💥','🦄','✅','🍕','😎'];   // záložní samolepky, dokud admin nenahraje vlastní
 const ERR = {'auth/invalid-credential':'Špatné jméno nebo heslo.','auth/email-already-in-use':'Tohle jméno je už obsazené.','auth/weak-password':'Heslo musí mít aspoň 6 znaků.','auth/network-request-failed':'Chybí připojení k internetu.','auth/too-many-requests':'Moc pokusů, zkus to za chvíli.'};
 
+/* ---------- tmavý režim ---------- */
+let theme; try { theme = localStorage.getItem('th'); } catch (e) {}
+theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+const applyTheme = () => { document.documentElement.dataset.theme = theme; $('#th').textContent = theme === 'dark' ? '☀️' : '🌙'; };
+$('#th').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('th', theme); } catch (e) {} applyTheme(); };
+applyTheme();
+
 let me = null, isAdmin = false, sheet = null, mode = 'in', unsubs = [];
 let words = [], stickers = {}, avatars = {}, users = {}, marks = {};
+const busy = new Set();
 
 if (firebaseConfig.apiKey.startsWith('VLOZ')) {
-  $('#auth').hidden = false;
-  $('#err').textContent = 'Chybí firebaseConfig – viz návod na začátku souboru index.html.';
+  $('#auth').hidden = false; $('#err').textContent = 'Chybí firebaseConfig.';
   throw new Error('firebaseConfig není vyplněný');
 }
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2800); }
 const hash = s => Math.abs([...s].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7));
-const av = (uid, cls = '') => { const u = users[uid] || {}, i = avatars[u.avatar];
+const av = (uid, cls = '') => { const u = users[uid] || {}, i = u.photo || avatars[u.avatar];
   return i ? `<img class="av ${cls}" src="${i}" alt="">` : `<span class="av ${cls}">${esc((u.name || '?')[0].toUpperCase())}</span>`; };
 const stk = id => stickers[id] ? `<img src="${stickers[id]}" alt="">` : `<b>${esc(id.startsWith('e:') ? id.slice(2) : '⭐')}</b>`;
 
@@ -181,7 +170,7 @@ onAuthStateChanged(auth, user => {
   unsubs.forEach(f => f()); unsubs = []; me = user; sheet = null;
   $('#auth').hidden = !!user; $('#main').hidden = !user;
   if (!user) { drawSheet(); return; }
-  isAdmin = user.email === ADMIN + DOM; $('#adm').hidden = !isAdmin;
+  isAdmin = user.email === ADMIN + DOM; $('#adm').hidden = !isAdmin; $('#me').hidden = isAdmin; $('#addf').hidden = isAdmin;
   const sub = (n, fn, full) => unsubs.push(onSnapshot(collection(db, n), s => { fn(s); render(full); }, () => toast('Nemám oprávnění – zkontroluj pravidla Firestore.')));
   sub('words', s => words = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => a.order - b.order), 1);
   sub('stickers', s => { stickers = {}; s.forEach(d => stickers[d.id] = d.data().img); }, 1);
@@ -195,42 +184,55 @@ function render(withSheet) {
   if (!me) return;
   $('#me').innerHTML = av(me.uid);
   $('#cnt').textContent = words.filter(w => marks[w.id]).length + '/' + words.length;
-  $('#grid').innerHTML = words.length ? words.map(w => { const m = marks[w.id];
-    return `<button class="cell${m ? ' on' : ''}" data-id="${w.id}" style="--r:${hash(w.id) % 17 - 8}deg"><span>${esc(w.text)}</span>${m ? `<i class="stk">${stk(m.s)}</i>${av(m.by, 'mini')}` : ''}</button>`; }).join('')
-    : `<p class="empty">Zatím tu nejsou žádná slova.${isAdmin ? ' Přidej je přes ⚙️.' : ''}</p>`;
+  $('#grid').innerHTML = words.length ? words.map(w => { const m = marks[w.id], n = m ? m.n || 1 : 0;
+    return `<button class="cell${m ? ' on' : ''}" data-id="${w.id}" style="--r:${hash(w.id) % 17 - 8}deg"><span class="w">${esc(w.text)}</span><em class="n">×${n}</em>${m ? `<i class="stk">${stk(m.s)}</i>${av(m.by, 'mini')}` : ''}</button>`; }).join('')
+    : '<p class="empty">Zatím tu nejsou žádná slova. Přidej první dole!</p>';
   if (withSheet && !document.activeElement.matches('#sheet input[type=text]')) drawSheet();
 }
 
 $('#grid').onclick = async e => {
   const b = e.target.closest('.cell'); if (!b) return;
-  const id = b.dataset.id;
+  const id = b.dataset.id, m = marks[id];
   try {
-    if (marks[id]) { if (isAdmin) await deleteDoc(doc(db, 'marks', id)); }
+    if (isAdmin) { if (m && confirm('Odškrtnout slovo a vynulovat počítadlo?')) await deleteDoc(doc(db, 'marks', id)); return; }
+    if (busy.has(id)) return; busy.add(id); setTimeout(() => busy.delete(id), 700);   // ochrana proti dvojitému ťuknutí
+    if (m) await updateDoc(doc(db, 'marks', id), {n: increment(1)});
     else { const pool = Object.keys(stickers).length ? Object.keys(stickers) : EMO.map(x => 'e:' + x);
-      await setDoc(doc(db, 'marks', id), {s: pool[Math.random() * pool.length | 0], by: me.uid, at: Date.now()}); }
+      await setDoc(doc(db, 'marks', id), {s: pool[Math.random() * pool.length | 0], by: me.uid, at: Date.now(), n: 1}); }
   } catch (x) { toast('Nepovedlo se odkliknout.'); }
+};
+
+/* nové slovo (bez duplicit) */
+$('#addf').onsubmit = async e => {
+  e.preventDefault();
+  const i = $('#nw'), t = i.value.trim().replace(/\s+/g, ' '), k = key(t); if (!t) return;
+  if (words.some(w => key(w.text) === k)) { toast('Tohle slovo už tam je.'); return; }
+  try { await setDoc(doc(db, 'words', 'w_' + k.replace(/[^a-z0-9]/g, '_')), {text: t, order: Date.now()}); i.value = ''; toast('Slovo přidáno.'); }
+  catch (x) { toast('Slovo se nepodařilo přidat (možná už existuje).'); }
 };
 
 /* ---------- panely ---------- */
 const thumbs = (col, obj) => Object.keys(obj).map(id => `<span class="th"><img src="${obj[id]}" alt=""><button data-del="${col}/${id}" aria-label="Smazat">×</button></span>`).join('');
+const bar = '<div class="bar"><button class="btn" data-close="1">← Zpět na bingo</button></div>';
 function drawSheet() {
   $('#wrap').hidden = !sheet; const el = $('#sheet'); if (!sheet) return;
-  const x = '<button class="ib x" data-close="1" aria-label="Zavřít">✕</button>';
   if (sheet === 'me') {
-    const cur = (users[me.uid] || {}).avatar || '';
-    el.innerHTML = `${x}<h2>${esc((users[me.uid] || {}).name || '')}</h2><h3>Vyber si profilovku</h3><div class="pick">
-      <button class="p ${cur ? '' : 'sel'}" data-av="">${av(me.uid).replace(/<img[^>]*>/, `<span class="av">${esc(((users[me.uid] || {}).name || '?')[0].toUpperCase())}</span>`)}</button>
-      ${Object.keys(avatars).map(id => `<button class="p ${cur === id ? 'sel' : ''}" data-av="${id}"><img class="av" src="${avatars[id]}" alt=""></button>`).join('')}</div>
+    const u = users[me.uid] || {}, nm = u.name || '?';
+    el.innerHTML = `${bar}<h2>${esc(nm)}</h2><h3>Profilovka</h3><div class="pick">
+      <button class="p ${u.avatar || u.photo ? '' : 'sel'}" data-av=""><span class="av">${esc(nm[0].toUpperCase())}</span></button>
+      ${u.photo ? `<button class="p sel"><img class="av" src="${u.photo}" alt=""></button>` : ''}
+      ${Object.keys(avatars).map(id => `<button class="p ${!u.photo && u.avatar === id ? 'sel' : ''}" data-av="${id}"><img class="av" src="${avatars[id]}" alt=""></button>`).join('')}</div>
+      <label class="file">＋ Nahrát vlastní fotku<input type="file" accept="image/*" data-me="1"></label>
       <p style="margin-top:24px"><button class="btn red" id="out">Odhlásit se</button></p>`;
   } else {
-    el.innerHTML = `${x}<h2>Správa</h2><h3>Slova (změna se uloží po opuštění pole)</h3>
-      ${words.map(w => `<div class="row"><input type="text" value="${esc(w.text)}" data-w="${w.id}"><button class="btn red" data-delw="${w.id}" aria-label="Smazat">🗑</button></div>`).join('')}
-      <div class="row"><input type="text" id="nw" placeholder="Nové slovo"><button class="btn" id="addw">Přidat</button></div>
+    el.innerHTML = `${bar}<h2>Správa</h2><h3>Slova (změna se uloží po opuštění pole)</h3>
+      ${words.map(w => `<div class="row"><input type="text" value="${esc(w.text)}" data-w="${w.id}"><button class="btn red" data-delw="${w.id}" aria-label="Smazat">🗑</button></div>`).join('') || '<p>Zatím žádná slova.</p>'}
       <h3>Samolepky (vybírají se náhodně)</h3><div class="pick">${thumbs('stickers', stickers)}</div>
       <label class="file">＋ Nahrát samolepky<input type="file" accept="image/*" multiple data-up="stickers"></label>
       <h3>Profilovky k výběru</h3><div class="pick">${thumbs('avatars', avatars)}</div>
       <label class="file">＋ Nahrát profilovky<input type="file" accept="image/*" multiple data-up="avatars"></label>
-      <h3>Karta</h3><button class="btn red" id="reset">Smazat všechna odkliknutí</button>`;
+      <h3>Karta</h3><button class="btn red" id="reset">Smazat všechna odkliknutí</button>
+      <p style="margin-top:24px"><button class="btn" id="out">Odhlásit se</button></p>`;
   }
 }
 $('#me').onclick = () => { sheet = 'me'; drawSheet(); };
@@ -239,29 +241,28 @@ $('#wrap').onclick = async e => {
   if (e.target.id === 'wrap' || e.target.closest('[data-close]')) { sheet = null; drawSheet(); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   try {
-    if (d.av !== undefined) await updateDoc(doc(db, 'users', me.uid), {avatar: d.av});
+    if (d.av !== undefined) await updateDoc(doc(db, 'users', me.uid), {avatar: d.av, photo: ''});
     else if (d.delw) { await deleteDoc(doc(db, 'words', d.delw)); deleteDoc(doc(db, 'marks', d.delw)); }
     else if (d.del) { const [c, id] = d.del.split('/'); await deleteDoc(doc(db, c, id)); }
-    else if (t.id === 'addw') { const v = $('#nw').value.trim(); if (v) await addDoc(collection(db, 'words'), {text: v, order: Date.now()}); }
     else if (t.id === 'reset') { if (confirm('Opravdu smazat všechna odkliknutí?')) { const s = await getDocs(collection(db, 'marks')), b = writeBatch(db); s.forEach(m => b.delete(m.ref)); await b.commit(); } }
     else if (t.id === 'out') { await signOut(auth); }
   } catch (x) { toast('Nepovedlo se: ' + (x.code || x.message)); }
 };
-$('#sheet').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nw') $('#addw').click(); });
 $('#wrap').addEventListener('change', async e => {
   const i = e.target;
   try {
     if (i.dataset.w) { const v = i.value.trim(); if (v) await updateDoc(doc(db, 'words', i.dataset.w), {text: v}); }
     else if (i.dataset.up) { for (const f of i.files) await addDoc(collection(db, i.dataset.up), {img: await shrink(f, i.dataset.up === 'stickers' ? 256 : 160)}); i.value = ''; }
+    else if (i.dataset.me && i.files[0]) { await updateDoc(doc(db, 'users', me.uid), {photo: await shrink(i.files[0], 112), avatar: ''}); i.value = ''; }
   } catch (x) { toast('Nepovedlo se uložit obrázek.'); }
 });
 
-/* zmenší obrázek, aby se vešel do databáze (bez nutnosti ukládat soubory na server) */
+/* zmenší obrázek, aby se vešel do databáze */
 const shrink = (file, px) => new Promise((ok, no) => {
   const i = new Image(); i.onerror = no;
   i.onload = () => { const k = Math.min(1, px / Math.max(i.width, i.height)), c = document.createElement('canvas');
     c.width = i.width * k | 0; c.height = i.height * k | 0; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-    const u = c.toDataURL('image/webp', .9); u.length > 800000 ? no() : ok(u); };
+    const u = c.toDataURL('image/webp', .85); u.length > 800000 ? no() : ok(u); };
   i.src = URL.createObjectURL(file);
 });
 </script>
